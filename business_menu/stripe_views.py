@@ -653,11 +653,50 @@ def _create_restaurant_connect_link_response(request, restaurant_id, request_id)
 
 
 class StripeConnectRestaurantLinkView(StripeConnectTimingMixin, APIView):
-    """Compatibility endpoint for app builds calling GET /stripe-connect/<restaurant_id>/."""
+    """Read-only Stripe setup status. Onboarding is an explicit POST."""
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request, restaurant_id):
-        return _create_restaurant_connect_link_response(request, restaurant_id, self.connect_request_id)
+        try:
+            restaurant = Restaurant.objects.select_related("admin").get(pk=restaurant_id)
+        except Restaurant.DoesNotExist:
+            return _connect_response({"code": "not_found"}, status.HTTP_404_NOT_FOUND)
+        admin = restaurant.admin
+        if admin.auth_user_id != request.user.id:
+            return _connect_response({"code": "permission_denied"}, status.HTTP_403_FORBIDDEN)
+        if not admin.is_active:
+            return _connect_response({"code": "account_inactive"}, status.HTTP_403_FORBIDDEN)
+        if not resolve_subscription_entitlement(admin)["is_entitled"]:
+            return _connect_response({"code": "subscription_required"}, status.HTTP_402_PAYMENT_REQUIRED)
+        if not admin.stripe_account_id:
+            return _connect_response({"success": True, "connected": False, "business_profile": None})
+        if not getattr(settings, "STRIPE_SECRET_KEY", None):
+            return _connect_response({"code": "stripe_connect_unavailable"}, status.HTTP_503_SERVICE_UNAVAILABLE)
+        try:
+            import stripe
+            stripe_client = stripe.StripeClient(
+                settings.STRIPE_SECRET_KEY, max_network_retries=0,
+                http_client=stripe.RequestsClient(timeout=_STRIPE_CONNECT_TIMEOUT_SECONDS),
+            )
+            account = stripe_client.accounts.retrieve(admin.stripe_account_id)
+            profile = None
+            if account.get("details_submitted"):
+                business = account.get("business_profile") or {}
+                company = account.get("company") or {}
+                owner = company if account.get("business_type") == "company" else (account.get("individual") or {})
+                address = owner.get("address") or {}
+                profile = {
+                    "name": business.get("name") or company.get("name") or "",
+                    "phone": business.get("support_phone") or "",
+                    "email": business.get("support_email") or "",
+                    "address": address.get("line1") or "", "address2": address.get("line2") or "",
+                    "city": address.get("city") or "", "postal_code": address.get("postal_code") or "",
+                    "country": address.get("country") or account.get("country") or "",
+                    "website": business.get("url") or "",
+                }
+            return _connect_response({"success": True, "connected": _connect_ready(account), "business_profile": profile})
+        except Exception as exc:
+            return _connect_error_response(exc, self.connect_request_id)
 
 
 class StripeConnectRestaurantOnboardingLinkView(StripeConnectTimingMixin, APIView):
@@ -947,7 +986,7 @@ class CreateOrderCheckoutSessionView(APIView):
                         "price_data": {
                             "currency": currency,
                             "product_data": {
-                                "name": f"{restaurant.name} order #{order.id}",
+                                "name": f"{restaurant.display_name} order #{order.id}",
                             },
                             "unit_amount": amount_cents,
                         },

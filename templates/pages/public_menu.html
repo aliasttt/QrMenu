@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}{{ restaurant.name }} | {% trans "Menu" %}{% endblock %}
+{% block title %}{{ restaurant.display_name }} | {% trans "Menu" %}{% endblock %}
 {% block footer %}{% endblock %}
 
 {% block content %}
@@ -18,7 +18,7 @@
               {% trans "QR Menu" %}
             </p>
             <h1 class="mt-1 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
-              {{ restaurant.name }}
+              {{ restaurant.display_name }}
             </h1>
             <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
               {{ restaurant.address }}

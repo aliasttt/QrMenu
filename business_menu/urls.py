@@ -1,6 +1,7 @@
 from django.urls import path
 from django.shortcuts import redirect
 from . import customer_auth as _ca
+from .app_signup import AdminEmailSendCodeView, AdminEmailVerifyView
 from .account_deletion import AdminAccountView
 from .views import (
     SendOTPView,
@@ -92,6 +93,8 @@ def redirect_to_service_agreement(request):
 urlpatterns = [
     path('admin/account/', AdminAccountView.as_view(), name='admin_account'),
     # Restaurant owner signup (web) – starts 12-day trial
+    path('admin/email/send-code/', AdminEmailSendCodeView.as_view(), name='admin_email_send_code'),
+    path('admin/email/verify/', AdminEmailVerifyView.as_view(), name='admin_email_verify'),
     path('signup/', RestaurantOwnerSignupView.as_view(), name='restaurant_owner_signup'),
     # Legacy register redirect
     path('register/', redirect_to_service_agreement, name='restaurant_owner_register'),

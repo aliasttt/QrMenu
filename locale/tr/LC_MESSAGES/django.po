@@ -4403,3 +4403,60 @@ msgstr "Uygulamaya dön ve giriş yap"
 
 msgid "If the app does not open, tap the return button or open the app and sign in."
 msgstr "Uygulama açılmazsa geri dön düğmesine dokunun veya uygulamayı açıp giriş yapın."
+
+msgid "An account with this email already exists. Please sign in."
+msgstr "Bu e-posta adresiyle bir hesap zaten var. Lütfen giriş yapın."
+
+msgid "Enter a valid email address."
+msgstr "Geçerli bir e-posta adresi girin."
+
+msgid "An account with this phone number already exists."
+msgstr "Bu telefon numarasıyla bir hesap zaten var."
+
+msgid "Enter a valid international phone number with its country code."
+msgstr "Ülke koduyla geçerli bir uluslararası telefon numarası girin."
+
+msgid "Use a password with at least 8 characters."
+msgstr "En az 8 karakterli bir parola kullanın."
+
+msgid "You must accept the terms and conditions."
+msgstr "Şartlar ve koşulları kabul etmelisiniz."
+
+msgid "You must confirm that you are acting as a business customer (B2B)."
+msgstr "Ticari müşteri (B2B) olarak hareket ettiğinizi onaylamalısınız."
+
+msgid "Check the platform and language and try again."
+msgstr "Platformu ve dili kontrol edip tekrar deneyin."
+
+msgid "Too many requests. Please try again later."
+msgstr "Çok fazla istek. Lütfen daha sonra tekrar deneyin."
+
+msgid "Your email address is already verified."
+msgstr "E-posta adresiniz zaten doğrulanmış."
+
+msgid "Please wait before requesting another code."
+msgstr "Başka bir kod istemeden önce lütfen bekleyin."
+
+msgid "The verification code is invalid."
+msgstr "Doğrulama kodu geçersiz."
+
+msgid "The verification code has expired. Request a new code."
+msgstr "Doğrulama kodunun süresi doldu. Yeni bir kod isteyin."
+
+msgid "Too many incorrect attempts. Request a new code."
+msgstr "Çok fazla yanlış deneme. Yeni bir kod isteyin."
+
+msgid "Email delivery is temporarily unavailable. Please try again later."
+msgstr ""
+"E-posta gönderimi geçici olarak kullanılamıyor. Lütfen daha sonra tekrar "
+"deneyin."
+
+msgid "Business admin account not found."
+msgstr "İşletme yönetici hesabı bulunamadı."
+
+msgid ""
+"Sign-up is temporarily unavailable. Please try signing in before retrying "
+"registration."
+msgstr ""
+"Kayıt geçici olarak kullanılamıyor. Kaydı yeniden denemeden önce giriş "
+"yapmayı deneyin."

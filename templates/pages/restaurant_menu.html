@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% load static i18n %}
-{% block title %}{{ restaurant.name }} | {% trans "Menu" %}{% endblock %}
+{% block title %}{{ restaurant.display_name }} | {% trans "Menu" %}{% endblock %}
 {% block navbar %}{% include "partials/customer_navbar.html" %}{% endblock %}
 {% block footer %}{% endblock %}
 {% block whatsapp_button %}{% endblock %}
-{% block meta_description %}{{ restaurant.name }} — {{ restaurant.description|truncatewords:20|default:"" }}{% endblock %}
+{% block meta_description %}{{ restaurant.display_name }} — {{ restaurant.description|truncatewords:20|default:"" }}{% endblock %}
 
 {% block styles %}
   <script>window.__customerRestaurantId = {{ restaurant.id }};</script>
@@ -928,8 +928,8 @@
           <div class="restaurant-menu-banner-grid min-w-0 w-full {% if gallery_urls|length == 1 %}gallery-count-1{% elif gallery_urls|length == 2 %}gallery-count-2{% elif gallery_urls|length == 3 %}gallery-count-3{% else %}gallery-count-many{% endif %}" aria-label="{% trans 'Restaurant gallery' %}">
             {% for gallery_image in gallery_urls %}
             <div class="restaurant-menu-banner-frame relative min-w-0 overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-800">
-              <div class="absolute inset-0 hidden items-center justify-center text-sm font-semibold text-slate-400" aria-hidden="true">{{ restaurant.name|first|upper }}</div>
-              <img src="{{ gallery_image }}" alt="{% blocktrans with name=restaurant.name %}{{ name }} gallery image{% endblocktrans %}" class="restaurant-menu-banner-img" {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %} onerror="this.hidden=true; this.previousElementSibling.classList.remove('hidden'); this.previousElementSibling.classList.add('flex')">
+              <div class="absolute inset-0 hidden items-center justify-center text-sm font-semibold text-slate-400" aria-hidden="true">{{ restaurant.display_name|first|upper }}</div>
+              <img src="{{ gallery_image }}" alt="{% blocktrans with name=restaurant.display_name %}{{ name }} gallery image{% endblocktrans %}" class="restaurant-menu-banner-img" {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %} onerror="this.hidden=true; this.previousElementSibling.classList.remove('hidden'); this.previousElementSibling.classList.add('flex')">
             </div>
             {% endfor %}
           </div>
@@ -938,10 +938,10 @@
           <div class="restaurant-menu-identity relative mt-3 rounded-2xl border p-4 menu-themed-soft">
             <div class="flex min-w-0 items-center gap-3 sm:gap-4">
               <div class="restaurant-menu-hero-logo h-16 w-16 overflow-hidden rounded-2xl border border-slate-200 shadow-sm dark:border-slate-600">
-                <div class="flex h-full w-full items-center justify-center text-xl font-black text-slate-500{% if logo_url %} hidden{% endif %}" aria-hidden="true">{{ restaurant.name|first|upper }}</div>
-                {% if logo_url %}<img src="{{ logo_url }}" alt="{% blocktrans with name=restaurant.name %}{{ name }} logo{% endblocktrans %}" class="restaurant-menu-logo-img" onerror="this.hidden=true; this.previousElementSibling.classList.remove('hidden')">{% endif %}
+                <div class="flex h-full w-full items-center justify-center text-xl font-black text-slate-500{% if logo_url %} hidden{% endif %}" aria-hidden="true">{{ restaurant.display_name|first|upper }}</div>
+                {% if logo_url %}<img src="{{ logo_url }}" alt="{% blocktrans with name=restaurant.display_name %}{{ name }} logo{% endblocktrans %}" class="restaurant-menu-logo-img" onerror="this.hidden=true; this.previousElementSibling.classList.remove('hidden')">{% endif %}
               </div>
-              <h1 class="restaurant-menu-title min-w-0 text-2xl font-extrabold text-slate-900 dark:text-white">{{ restaurant.name }}</h1>
+              <h1 class="restaurant-menu-title min-w-0 text-2xl font-extrabold text-slate-900 dark:text-white">{{ restaurant.display_name }}</h1>
             </div>
 
             {% if restaurant.description %}

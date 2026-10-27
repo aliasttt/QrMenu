@@ -160,8 +160,8 @@ class BusinessAdminSerializer(serializers.ModelSerializer):
     
     class Meta:
         model = BusinessAdmin
-        fields = ('id', 'phone', 'name', 'email', 'is_active', 'created_at')
-        read_only_fields = ('id', 'phone', 'name', 'email', 'is_active', 'created_at')
+        fields = ('id', 'phone', 'name', 'email', 'is_active', 'created_at', 'email_verified')
+        read_only_fields = ('id', 'phone', 'name', 'email', 'is_active', 'created_at', 'email_verified')
     
     def to_representation(self, instance):
         """تبدیل empty string به None برای نمایش"""

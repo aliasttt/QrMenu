@@ -65,7 +65,7 @@ def build_invoice_pdf(order) -> bytes:
     elements = []
     elements.append(Paragraph(f"Invoice #{order.id}", h1))
     elements.append(Paragraph(
-        (restaurant.name if restaurant else "") + (" &nbsp;·&nbsp; " + created.strftime("%Y-%m-%d %H:%M") if created else ""),
+        (restaurant.display_name if restaurant else "") + (" &nbsp;·&nbsp; " + created.strftime("%Y-%m-%d %H:%M") if created else ""),
         small,
     ))
     elements.append(Spacer(1, 8))
@@ -73,7 +73,7 @@ def build_invoice_pdf(order) -> bytes:
     # Parties block
     seller = [
         Paragraph("<b>Seller</b>", h2),
-        Paragraph(restaurant.name if restaurant else "-", normal),
+        Paragraph(restaurant.display_name if restaurant else "-", normal),
     ]
     if restaurant and getattr(restaurant, "address", ""):
         seller.append(Paragraph(restaurant.address, normal))
@@ -221,7 +221,7 @@ def send_invoice_email(order) -> bool:
 
         restaurant = getattr(order, "restaurant", None)
         currency = order.currency or "EUR"
-        subject = f"Order #{order.id} confirmed — {restaurant.name if restaurant else 'your order'}"
+        subject = f"Order #{order.id} confirmed — {restaurant.display_name if restaurant else 'your order'}"
         customer_name = getattr(getattr(order, "customer", None), "name", "") or ""
         greeting = f"Hi {customer_name.split()[0]}," if customer_name else "Hi,"
         tracking_url = ""
@@ -246,7 +246,7 @@ def send_invoice_email(order) -> bool:
             "",
             "The invoice for this order is attached as a PDF.",
             "",
-            f"— {restaurant.name if restaurant else 'The team'}",
+            f"— {restaurant.display_name if restaurant else 'The team'}",
         ]
         body = "\n".join(body_lines)
 

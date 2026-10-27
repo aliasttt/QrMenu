@@ -68,10 +68,10 @@ class StripeConnectFlowTests(TestCase):
             salt="stripe-connect-continuation",
         )
 
-    def test_legacy_route_maps_restaurant_id_and_reuses_existing_account(self):
+    def test_onboarding_link_contains_signed_owner_callbacks(self):
         self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {AccessToken.for_user(self.user)}")
         with mocked_connect_stripe() as stripe_client:
-            response = self.client.get(f"/api/business-menu/stripe-connect/{self.restaurant.pk}/")
+            response = self.client.post(f"/api/business-menu/stripe-connect/{self.restaurant.pk}/onboarding-link/", {}, format="json")
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"success": True, "url": "https://connect.stripe.test/onboarding"})
@@ -83,11 +83,11 @@ class StripeConnectFlowTests(TestCase):
         self.assertIn("https://preismenu.de/business-menu/connect/done/?continuation=", kwargs["return_url"])
         self.assertNotIn("admin_id", kwargs["return_url"])
 
-    def test_legacy_route_requires_authentication_and_owner(self):
-        guest = self.client.get(f"/api/business-menu/stripe-connect/{self.restaurant.pk}/")
+    def test_onboarding_link_requires_authentication_and_owner(self):
+        guest = self.client.post(f"/api/business-menu/stripe-connect/{self.restaurant.pk}/onboarding-link/", {}, format="json")
         self.assertIn(guest.status_code, (401, 403))
         self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {AccessToken.for_user(self.other_user)}")
-        forbidden = self.client.get(f"/api/business-menu/stripe-connect/{self.restaurant.pk}/")
+        forbidden = self.client.post(f"/api/business-menu/stripe-connect/{self.restaurant.pk}/onboarding-link/", {}, format="json")
         self.assertEqual(forbidden.status_code, 403)
         self.assertEqual(forbidden.json()["code"], "permission_denied")
 
@@ -183,7 +183,7 @@ class StripeConnectFlowTests(TestCase):
             account_links=SimpleNamespace(create=MagicMock(return_value=SimpleNamespace(url="https://connect.stripe.test/onboarding"))),
         )
         with patch("stripe.StripeClient", return_value=client) as stripe_client, patch("stripe.RequestsClient") as http_client:
-            response = self.client.get(f"/api/business-menu/stripe-connect/{self.restaurant.pk}/")
+            response = self.client.post(f"/api/business-menu/stripe-connect/{self.restaurant.pk}/onboarding-link/", {}, format="json")
         self.assertEqual(response.status_code, 200)
         http_client.assert_called_once_with(timeout=4)
         stripe_client.assert_called_once_with(
@@ -195,7 +195,7 @@ class StripeConnectFlowTests(TestCase):
         lock_key = f"stripe-connect-onboarding:test:{self.admin.pk}"
         cache.set(lock_key, "another-request", timeout=30)
         with mocked_connect_stripe() as stripe_client:
-            response = self.client.get(f"/api/business-menu/stripe-connect/{self.restaurant.pk}/")
+            response = self.client.post(f"/api/business-menu/stripe-connect/{self.restaurant.pk}/onboarding-link/", {}, format="json")
         cache.delete(lock_key)
         self.assertEqual(response.status_code, 409)
         self.assertEqual(response.json()["code"], "stripe_connect_in_progress")
@@ -207,7 +207,7 @@ class StripeConnectFlowTests(TestCase):
         with mocked_connect_stripe() as stripe_client:
             import stripe
             stripe_client.account_links.create.side_effect = stripe.APIConnectionError("timeout")
-            response = self.client.get(f"/api/business-menu/stripe-connect/{self.restaurant.pk}/")
+            response = self.client.post(f"/api/business-menu/stripe-connect/{self.restaurant.pk}/onboarding-link/", {}, format="json")
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.json()["code"], "stripe_connect_temporary")
         self.assertIn("retry", response.json()["message"].lower())
@@ -227,8 +227,8 @@ class StripeConnectFlowTests(TestCase):
             return original_save(instance, *args, **kwargs)
 
         with mocked_connect_stripe() as stripe_client, patch.object(BusinessAdmin, "save", new=save_with_one_failure):
-            first = self.client.get(f"/api/business-menu/stripe-connect/{self.restaurant.pk}/")
-            second = self.client.get(f"/api/business-menu/stripe-connect/{self.restaurant.pk}/")
+            first = self.client.post(f"/api/business-menu/stripe-connect/{self.restaurant.pk}/onboarding-link/", {}, format="json")
+            second = self.client.post(f"/api/business-menu/stripe-connect/{self.restaurant.pk}/onboarding-link/", {}, format="json")
 
         self.assertEqual(first.status_code, 503)
         self.assertEqual(first.json()["code"], "stripe_connect_persistence_failed")
@@ -241,13 +241,13 @@ class StripeConnectFlowTests(TestCase):
         self.admin.refresh_from_db()
         self.assertEqual(self.admin.stripe_account_id, "acct_new")
 
-    def test_legacy_route_gives_404_for_unknown_restaurant_and_402_when_blocked(self):
+    def test_onboarding_routes_reject_unknown_restaurant_and_blocked_owner(self):
         self.client.force_login(self.user)
         missing = self.client.get("/api/business-menu/stripe-connect/999999/")
         self.assertEqual(missing.status_code, 404)
         self.admin.subscription_access_blocked = True
         self.admin.save(update_fields=["subscription_access_blocked"])
-        blocked = self.client.get(f"/api/business-menu/stripe-connect/{self.restaurant.pk}/")
+        blocked = self.client.post(f"/api/business-menu/stripe-connect/{self.restaurant.pk}/onboarding-link/", {}, format="json")
         self.assertEqual(blocked.status_code, 402)
         self.assertEqual(blocked.json()["code"], "subscription_required")
 

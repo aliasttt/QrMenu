@@ -25,6 +25,13 @@ class BusinessAdmin(models.Model):
     phone = models.CharField(max_length=32, unique=True, db_index=True, help_text="Admin phone number")
     name = models.CharField(max_length=200, help_text="Admin name")
     email = models.EmailField(help_text="Unique account email")
+    email_verified = models.BooleanField(default=False)
+    email_code_hash = models.CharField(max_length=128, blank=True)
+    email_code_expires_at = models.DateTimeField(null=True, blank=True)
+    email_code_sent_at = models.DateTimeField(null=True, blank=True)
+    email_code_attempts = models.PositiveSmallIntegerField(default=0)
+    email_send_window = models.DateTimeField(null=True, blank=True)
+    email_send_count = models.PositiveSmallIntegerField(default=0)
     is_active = models.BooleanField(default=True, help_text="Active/Inactive status")
     payment_status = models.CharField(
         max_length=20,
@@ -370,6 +377,11 @@ class Restaurant(models.Model):
     
     def __str__(self) -> str:
         return f"{self.name} - {self.admin.name}"
+
+    @property
+    def display_name(self):
+        from django.utils.translation import gettext
+        return self.name or gettext("Restaurant")
 
     @property
     def google_maps_url(self) -> str:
@@ -1202,3 +1214,10 @@ class Payment(models.Model):
 
     def __str__(self):
         return f"Payment #{self.id} — {self.restaurant.name} — {self.get_status_display()}"
+
+
+class AppSignupRateLimit(models.Model):
+    """Shared fixed-window counters; identities are keyed hashes, never raw PII."""
+    key = models.CharField(max_length=128, primary_key=True)
+    started_at = models.DateTimeField()
+    count = models.PositiveIntegerField(default=0)

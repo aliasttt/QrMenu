@@ -3,7 +3,7 @@
 {% block navbar %}{% include "partials/customer_navbar.html" %}{% endblock %}
 {% block footer %}{% endblock %}
 {% block whatsapp_button %}{% endblock %}
-{% block title %}{% blocktrans with name=restaurant.name %}Payment - {{ name }}{% endblocktrans %}{% endblock %}
+{% block title %}{% blocktrans with name=restaurant.display_name %}Payment - {{ name }}{% endblocktrans %}{% endblock %}
 {% block styles %}
 <style>
   @media print {
@@ -34,7 +34,7 @@
       <div class="bg-gradient-to-br from-indigo-600 via-sky-500 to-emerald-400 px-6 py-6 text-white">
         <p class="text-sm font-semibold uppercase tracking-wide text-white/75">{% trans "Secure checkout" %}</p>
         <h1 class="mt-2 text-2xl font-bold">{% trans "Payment" %}</h1>
-        <p class="mt-1 text-sm text-white/85">{% blocktrans with name=restaurant.name id=order.id %}{{ name }} - Order #{{ id }}{% endblocktrans %}</p>
+        <p class="mt-1 text-sm text-white/85">{% blocktrans with name=restaurant.display_name id=order.id %}{{ name }} - Order #{{ id }}{% endblocktrans %}</p>
       </div>
 
       <div class="p-6">
@@ -105,7 +105,7 @@
             <p class="text-xs font-semibold uppercase tracking-wide text-slate-300">{% trans "Purchase invoice" %}</p>
             <div class="mt-2 flex items-start justify-between gap-4">
               <div>
-                <h2 class="text-2xl font-bold">{{ restaurant.name }}</h2>
+                <h2 class="text-2xl font-bold">{{ restaurant.display_name }}</h2>
                 <p class="mt-1 text-sm text-slate-300">{% trans "Invoice" %} #<span data-invoice-order-id>{{ order.id }}</span></p>
               </div>
               <div class="rounded-xl bg-white/10 px-3 py-2 text-right">

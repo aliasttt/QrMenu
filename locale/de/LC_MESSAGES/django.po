@@ -4447,3 +4447,62 @@ msgstr "Zurück zur App und anmelden"
 
 msgid "If the app does not open, tap the return button or open the app and sign in."
 msgstr "Wenn sich die App nicht öffnet, tippen Sie auf die Schaltfläche unten oder öffnen Sie die App und melden Sie sich an."
+
+msgid "An account with this email already exists. Please sign in."
+msgstr ""
+"Ein Konto mit dieser E-Mail-Adresse existiert bereits. Bitte anmelden."
+
+msgid "Enter a valid email address."
+msgstr "Geben Sie eine gültige E-Mail-Adresse ein."
+
+msgid "An account with this phone number already exists."
+msgstr "Ein Konto mit dieser Telefonnummer existiert bereits."
+
+msgid "Enter a valid international phone number with its country code."
+msgstr ""
+"Geben Sie eine gültige internationale Telefonnummer mit Ländervorwahl ein."
+
+msgid "Use a password with at least 8 characters."
+msgstr "Verwenden Sie ein Passwort mit mindestens 8 Zeichen."
+
+msgid "You must accept the terms and conditions."
+msgstr "Sie müssen die Geschäftsbedingungen akzeptieren."
+
+msgid "You must confirm that you are acting as a business customer (B2B)."
+msgstr "Sie müssen bestätigen, dass Sie als Geschäftskunde (B2B) handeln."
+
+msgid "Check the platform and language and try again."
+msgstr "Prüfen Sie Plattform und Sprache und versuchen Sie es erneut."
+
+msgid "Too many requests. Please try again later."
+msgstr "Zu viele Anfragen. Bitte versuchen Sie es später erneut."
+
+msgid "Your email address is already verified."
+msgstr "Ihre E-Mail-Adresse ist bereits bestätigt."
+
+msgid "Please wait before requesting another code."
+msgstr "Bitte warten Sie, bevor Sie einen weiteren Code anfordern."
+
+msgid "The verification code is invalid."
+msgstr "Der Bestätigungscode ist ungültig."
+
+msgid "The verification code has expired. Request a new code."
+msgstr "Der Bestätigungscode ist abgelaufen. Fordern Sie einen neuen Code an."
+
+msgid "Too many incorrect attempts. Request a new code."
+msgstr "Zu viele falsche Versuche. Fordern Sie einen neuen Code an."
+
+msgid "Email delivery is temporarily unavailable. Please try again later."
+msgstr ""
+"Der E-Mail-Versand ist vorübergehend nicht verfügbar. Bitte versuchen Sie es"
+" später erneut."
+
+msgid "Business admin account not found."
+msgstr "Geschäftsadministratorkonto nicht gefunden."
+
+msgid ""
+"Sign-up is temporarily unavailable. Please try signing in before retrying "
+"registration."
+msgstr ""
+"Die Registrierung ist vorübergehend nicht verfügbar. Bitte versuchen Sie "
+"sich anzumelden, bevor Sie die Registrierung wiederholen."

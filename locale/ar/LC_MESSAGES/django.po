@@ -4300,3 +4300,58 @@ msgstr "العودة إلى التطبيق وتسجيل الدخول"
 
 msgid "If the app does not open, tap the return button or open the app and sign in."
 msgstr "إذا لم يفتح التطبيق، فاضغط على زر الرجوع أو افتح التطبيق وسجّل الدخول."
+
+msgid "An account with this email already exists. Please sign in."
+msgstr "يوجد حساب بهذا البريد الإلكتروني بالفعل. يرجى تسجيل الدخول."
+
+msgid "Enter a valid email address."
+msgstr "أدخل عنوان بريد إلكتروني صالحًا."
+
+msgid "An account with this phone number already exists."
+msgstr "يوجد حساب برقم الهاتف هذا بالفعل."
+
+msgid "Enter a valid international phone number with its country code."
+msgstr "أدخل رقم هاتف دوليًا صالحًا مع رمز الدولة."
+
+msgid "Use a password with at least 8 characters."
+msgstr "استخدم كلمة مرور تتكون من 8 أحرف على الأقل."
+
+msgid "You must accept the terms and conditions."
+msgstr "يجب قبول الشروط والأحكام."
+
+msgid "You must confirm that you are acting as a business customer (B2B)."
+msgstr "يجب تأكيد أنك تتصرف بصفتك عميلًا تجاريًا (B2B)."
+
+msgid "Check the platform and language and try again."
+msgstr "تحقق من المنصة واللغة ثم حاول مرة أخرى."
+
+msgid "Too many requests. Please try again later."
+msgstr "طلبات كثيرة جدًا. يرجى المحاولة لاحقًا."
+
+msgid "Your email address is already verified."
+msgstr "تم تأكيد بريدك الإلكتروني بالفعل."
+
+msgid "Please wait before requesting another code."
+msgstr "يرجى الانتظار قبل طلب رمز آخر."
+
+msgid "The verification code is invalid."
+msgstr "رمز التحقق غير صالح."
+
+msgid "The verification code has expired. Request a new code."
+msgstr "انتهت صلاحية رمز التحقق. اطلب رمزًا جديدًا."
+
+msgid "Too many incorrect attempts. Request a new code."
+msgstr "محاولات خاطئة كثيرة جدًا. اطلب رمزًا جديدًا."
+
+msgid "Email delivery is temporarily unavailable. Please try again later."
+msgstr "إرسال البريد الإلكتروني غير متاح مؤقتًا. يرجى المحاولة لاحقًا."
+
+msgid "Business admin account not found."
+msgstr "لم يتم العثور على حساب مسؤول النشاط التجاري."
+
+msgid ""
+"Sign-up is temporarily unavailable. Please try signing in before retrying "
+"registration."
+msgstr ""
+"التسجيل غير متاح مؤقتًا. يرجى محاولة تسجيل الدخول قبل إعادة محاولة إنشاء "
+"الحساب."

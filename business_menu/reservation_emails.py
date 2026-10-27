@@ -18,7 +18,7 @@ def send_reservation_new_request_email(reservation):
         if not admin or not (getattr(admin, "email", None) or "").strip():
             return
         to = validate_recipient_email((admin.email or "").strip())
-        subject = f"[Reservation] New request for {restaurant.name} – {reservation.requested_date} {reservation.requested_time}"
+        subject = f"[Reservation] New request for {restaurant.display_name} – {reservation.requested_date} {reservation.requested_time}"
         lines = [
             f"A new reservation request has been received.",
             "",
@@ -61,17 +61,17 @@ def send_reservation_confirmation_email(reservation):
     try:
         email = validate_recipient_email(email)
         restaurant = reservation.restaurant
-        subject = f"Reservation confirmed – {restaurant.name}"
+        subject = f"Reservation confirmed – {restaurant.display_name}"
         lines = [
             f"Hello {reservation.customer_name},",
             "",
-            f"Your reservation at {restaurant.name} has been confirmed.",
+            f"Your reservation at {restaurant.display_name} has been confirmed.",
             "",
             f"Date: {reservation.requested_date}",
             f"Time: {reservation.requested_time}",
             f"Guests: {reservation.guests_count}",
             "",
-            f"Restaurant: {restaurant.name}",
+            f"Restaurant: {restaurant.display_name}",
             f"Address: {restaurant.address or '—'}",
             f"Phone: {restaurant.phone or getattr(restaurant.admin, 'phone', '—')}",
             "",
@@ -106,11 +106,11 @@ def send_reservation_cancelled_email(reservation, reason=None):
     try:
         email = validate_recipient_email(email)
         restaurant = reservation.restaurant
-        subject = f"Reservation cancelled – {restaurant.name}"
+        subject = f"Reservation cancelled – {restaurant.display_name}"
         lines = [
             f"Hello {reservation.customer_name},",
             "",
-            f"Your reservation at {restaurant.name} for {reservation.requested_date} at {reservation.requested_time} has been cancelled.",
+            f"Your reservation at {restaurant.display_name} for {reservation.requested_date} at {reservation.requested_time} has been cancelled.",
             "",
         ]
         if reason:

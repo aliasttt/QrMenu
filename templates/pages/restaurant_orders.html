@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load static i18n %}
-{% block title %}{% blocktrans with name=restaurant.name %}Orders - {{ name }}{% endblocktrans %}{% endblock %}
+{% block title %}{% blocktrans with name=restaurant.display_name %}Orders - {{ name }}{% endblocktrans %}{% endblock %}
 {% block navbar %}{% include "partials/customer_navbar.html" %}{% endblock %}
 {% block footer %}{% endblock %}
 {% block whatsapp_button %}{% endblock %}
@@ -402,7 +402,7 @@
     <div class="flex items-center justify-between gap-3">
       <div>
         <p class="text-sm font-semibold uppercase tracking-wide orders-muted">{% trans "Order tracker" %}</p>
-        <h1 class="mt-1 text-3xl font-black tracking-tight sm:text-4xl">{{ restaurant.name }}</h1>
+        <h1 class="mt-1 text-3xl font-black tracking-tight sm:text-4xl">{{ restaurant.display_name }}</h1>
       </div>
       <a href="{{ menu_url }}" class="rounded-xl border px-4 py-2 text-sm font-bold orders-soft">{% trans "Menu" %}</a>
     </div>

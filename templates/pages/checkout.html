@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}{% trans "Checkout" %} | {{ restaurant.name }}{% endblock %}
+{% block title %}{% trans "Checkout" %} | {{ restaurant.display_name }}{% endblock %}
 {% block footer %}{% endblock %}
 
 {% block content %}
@@ -10,7 +10,7 @@
 >
   <header class="mb-8" data-reveal>
     <h1 class="text-2xl font-bold text-slate-900 sm:text-3xl">{% trans "Checkout" %}</h1>
-    <p class="mt-2 text-slate-600">{{ restaurant.name }} · {{ restaurant.address }}</p>
+    <p class="mt-2 text-slate-600">{{ restaurant.display_name }} · {{ restaurant.address }}</p>
   </header>
 
   <div class="grid gap-8 lg:grid-cols-3">

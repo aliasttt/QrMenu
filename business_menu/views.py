@@ -516,7 +516,8 @@ class LoginView(APIView):
                 "phone": admin.phone,
                 "email": admin.email or "",
                 "is_active": admin.is_active,
-                "created_at": admin.created_at.isoformat() if admin.created_at else None
+                "created_at": admin.created_at.isoformat() if admin.created_at else None,
+                "email_verified": admin.email_verified
             },
             "admin": {
                 "id": admin.id,
@@ -541,7 +542,9 @@ class LoginView(APIView):
             "logo": logo_url,
         }
 
-        return Response(response_data, status=status.HTTP_200_OK)
+        response = Response(response_data, status=status.HTTP_200_OK)
+        response["Cache-Control"] = "no-store"
+        return response
 
     def post(self, request):
         data = request.data if hasattr(request, "data") else {}
@@ -1558,7 +1561,16 @@ class UpdateProfileView(APIView):
         if serializer.is_valid():
             try:
                 with transaction.atomic():
+                    locked_admin = BusinessAdmin.objects.select_for_update().get(pk=admin.pk)
+                    email_changed = "email" in serializer.validated_data and serializer.validated_data["email"] != locked_admin.email
+                    serializer.instance = locked_admin
                     updated_admin = serializer.save()
+                    if email_changed:
+                        updated_admin.email_verified = False
+                        updated_admin.email_code_hash = ""
+                        updated_admin.email_code_expires_at = None
+                        updated_admin.email_code_sent_at = None
+                        updated_admin.save(update_fields=["email_verified", "email_code_hash", "email_code_expires_at", "email_code_sent_at"])
                     updated_admin.refresh_from_db()
 
                     # Keep the currently authenticated user linked to this admin.
@@ -1598,12 +1610,17 @@ class UpdateProfileView(APIView):
                 }, status=status.HTTP_400_BAD_REQUEST)
 
             # برگرداندن اطلاعات کامل با BusinessAdminSerializer
+            from .app_signup import request_language, send_verification_code
+            from django.utils.translation import override
+            with override(request_language(request)):
+                email_delivery = send_verification_code(updated_admin.pk) if email_changed else None
+            updated_admin.refresh_from_db()
             response_serializer = BusinessAdminSerializer(updated_admin)
-            return Response({
-                "success": True,
-                "message": "Profile updated successfully",
-                "admin": response_serializer.data
-            }, status=status.HTTP_200_OK)
+            result = {"success": True, "message": "Profile updated successfully",
+                      "admin": response_serializer.data, "email_verified": updated_admin.email_verified}
+            if email_delivery is not None:
+                result["email_verification"] = email_delivery.data
+            return Response(result, status=status.HTTP_200_OK)
         
         logger.warning("UpdateProfileView validation failed for user_id=%s: %s", request.user.id, serializer.errors)
         
@@ -5888,11 +5905,12 @@ def _create_account_from_signup_data(validated_data, client_ip: str):
     first = (validated_data.get("first_name") or "").strip()
     last = (validated_data.get("last_name") or "").strip()
     display_name = f"{first} {last}".strip() or ((validated_data.get("email") or "user").split("@")[0] or "Owner")
-    trial_ends_at = timezone.now() + timedelta(days=12)
+    trial_ends_at = timezone.now() + timedelta(days=14 if validated_data.get("source") == "app" else 12)
     admin = BusinessAdmin.objects.create(
         phone=validated_data["phone"],
         name=display_name,
         email=validated_data["email"],
+        email_verified=validated_data.get("source") != "app",
         is_active=True,
         payment_status="trial",
         trial_ends_at=trial_ends_at,
@@ -5921,7 +5939,7 @@ def _create_account_from_signup_data(validated_data, client_ip: str):
     admin.save(update_fields=["auth_user"])
     restaurant = Restaurant.objects.create(
         admin=admin,
-        name=validated_data.get("restaurant_name", "").strip() or "My Restaurant",
+        name="" if validated_data.get("source") == "app" else (validated_data.get("restaurant_name", "").strip() or "My Restaurant"),
         country=validated_data.get("country", "").strip() or "",
         city=validated_data.get("city", "").strip() or "",
     )
@@ -5936,9 +5954,26 @@ class RestaurantOwnerSignupView(APIView):
     2) POST with email + email_verification_code → verify, create account, login, return panel_url.
     """
     permission_classes = [permissions.AllowAny]
+    authentication_classes = []
 
     def post(self, request):
         import random
+        if not isinstance(request.data, dict):
+            from .app_signup import failure
+            return failure("request_invalid")
+        # Legacy web-return clients include restaurant_name/captcha; retain their flow.
+        if (request.data.get("source") == "app"
+                and "restaurant_name" not in request.data
+                and "cf-turnstile-response" not in request.data
+                and "email_verification_code" not in request.data):
+            from .app_signup import failure, request_language, signup
+            from django.utils.translation import override
+            try:
+                return signup(request)
+            except Exception as exc:
+                logger.error("native_signup_failed error_type=%s", type(exc).__name__)
+                with override(request_language(request)):
+                    return failure("signup_unavailable", status=503)
         if request.data.get("source") == "app":
             request.session["owner_signup_source"] = "app"
         client_ip = _get_client_ip(request)
