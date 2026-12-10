@@ -1,8 +1,80 @@
 from urllib.parse import urlsplit
 
 from django.utils.translation import gettext
+import json
 
 from .models import Category
+
+# EU allergen table (Annex II, A–N)
+# name  = English (fallback), name_de = German
+_ALLERGEN_TABLE = {
+    "A": {"name": "Cereals containing gluten",    "name_de": "Glutenhaltiges Getreide"},
+    "B": {"name": "Crustaceans",                   "name_de": "Krebstiere"},
+    "C": {"name": "Eggs",                          "name_de": "Eier"},
+    "D": {"name": "Fish",                          "name_de": "Fisch"},
+    "E": {"name": "Peanuts",                       "name_de": "Erdnüsse"},
+    "F": {"name": "Soybeans",                      "name_de": "Soja"},
+    "G": {"name": "Milk (incl. lactose)",          "name_de": "Milch (inkl. Laktose)"},
+    "H": {"name": "Nuts",                          "name_de": "Schalenfrüchte"},
+    "I": {"name": "Celery",                        "name_de": "Sellerie"},
+    "J": {"name": "Mustard",                       "name_de": "Senf"},
+    "K": {"name": "Sesame seeds",                  "name_de": "Sesam"},
+    "L": {"name": "Sulphur dioxide / sulphites",   "name_de": "Schwefeldioxid / Sulfite"},
+    "M": {"name": "Lupin",                         "name_de": "Lupinen"},
+    "N": {"name": "Molluscs",                      "name_de": "Weichtiere"},
+}
+
+# Translations for the four supported UI languages
+_ALLERGEN_NAMES_BY_LANG = {
+    "de": {k: v["name_de"] for k, v in _ALLERGEN_TABLE.items()},
+    "en": {k: v["name"] for k, v in _ALLERGEN_TABLE.items()},
+    "tr": {
+        "A": "Gluten içeren tahıllar",
+        "B": "Kabuklu deniz ürünleri",
+        "C": "Yumurta",
+        "D": "Balık",
+        "E": "Yer fıstığı",
+        "F": "Soya",
+        "G": "Süt (laktoz dahil)",
+        "H": "Sert kabuklu yemişler",
+        "I": "Kereviz",
+        "J": "Hardal",
+        "K": "Susam",
+        "L": "Kükürt dioksit / sülfitler",
+        "M": "Acı bakla (lupin)",
+        "N": "Yumuşakçalar",
+    },
+    "ar": {
+        "A": "حبوب تحتوي على الغلوتين",
+        "B": "القشريات",
+        "C": "البيض",
+        "D": "الأسماك",
+        "E": "الفول السوداني",
+        "F": "فول الصويا",
+        "G": "الحليب (بما فيه اللاكتوز)",
+        "H": "المكسرات",
+        "I": "الكرفس",
+        "J": "الخردل",
+        "K": "السمسم",
+        "L": "ثاني أكسيد الكبريت / الكبريتيت",
+        "M": "الترمس",
+        "N": "الرخويات",
+    },
+}
+
+
+def allergen_details_for_codes(codes, lang="en"):
+    """Return list of {code, name, name_de} for the given codes list."""
+    lang_map = _ALLERGEN_NAMES_BY_LANG.get(lang, _ALLERGEN_NAMES_BY_LANG["en"])
+    return [
+        {
+            "code": c,
+            "name": lang_map.get(c, _ALLERGEN_TABLE.get(c, {}).get("name", c)),
+            "name_de": _ALLERGEN_TABLE.get(c, {}).get("name_de", c),
+        }
+        for c in codes
+        if c in _ALLERGEN_TABLE
+    ]
 
 
 def _public_image_url(value):
@@ -66,6 +138,17 @@ def get_restaurant_public_media(restaurant):
 def build_public_menu_collections(
     request, restaurant, menu_items, show_images=True, stock_fallback=""
 ):
+    # Detect language for allergen names
+    lang = "en"
+    if request is not None:
+        accept_lang = getattr(request, "LANGUAGE_CODE", None) or (
+            request.META.get("HTTP_ACCEPT_LANGUAGE", "") if hasattr(request, "META") else ""
+        )
+        if accept_lang:
+            code = str(accept_lang).split(",")[0].split(";")[0].strip().lower()[:2]
+            if code in ("de", "en", "tr", "ar"):
+                lang = code
+
     active_categories = list(
         Category.objects.filter(restaurant=restaurant, is_active=True).order_by(
             "order", "name"
@@ -90,6 +173,10 @@ def build_public_menu_collections(
             if first_image:
                 image_url = first_image.get_image_url(request=request) or ""
 
+        # allergens
+        item_allergens = item.allergens if isinstance(item.allergens, list) else []
+        item_allergens = [c for c in item_allergens if isinstance(c, str) and c]
+
         card = {
             "id": item.id,
             "name": item.name,
@@ -100,8 +187,11 @@ def build_public_menu_collections(
             "category_name": category.name if category else gettext("Other"),
             "serial": item.serial or "",
             "stock": (item.stock or "").strip() or stock_fallback,
+            "allergens": item_allergens,
+            "allergen_details": allergen_details_for_codes(item_allergens, lang=lang),
         }
         menu_cards.append(card)
+        card['allergen_details_json'] = json.dumps(card['allergen_details'])
         if category:
             sections[category.id]["items"].append(card)
         else:

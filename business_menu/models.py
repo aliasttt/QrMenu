@@ -421,9 +421,14 @@ class MenuItem(models.Model):
         help_text="Price in currency unit (e.g., EUR)"
     )
     stock = models.CharField(
-        max_length=50, 
-        blank=True, 
+        max_length=50,
+        blank=True,
         help_text="Stock status (e.g., 'Available', 'Out of stock', or quantity)"
+    )
+    allergens = models.JSONField(
+        default=list,
+        blank=True,
+        help_text="EU allergen codes A–N declared for this item (empty list = none)"
     )
     is_available = models.BooleanField(default=True, help_text="Is this item available?")
     order = models.PositiveIntegerField(default=0, help_text="Display order in menu")

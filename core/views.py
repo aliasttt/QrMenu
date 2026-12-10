@@ -588,6 +588,20 @@ def build_restaurant_menu_context(request, restaurant, restaurant_id: int) -> di
     parts = [p for p in [restaurant.address, restaurant.postal_code, restaurant.city] if (p or "").strip()]
     location_address = ", ".join(parts) if parts else (restaurant.address or "")
     gmaps_key = getattr(django_settings, "GOOGLE_MAPS_API_KEY", "") or ""
+
+    # Allergen legend: collect all codes that appear anywhere on this menu
+    from business_menu.public_menu import allergen_details_for_codes as _allergen_details
+    _all_codes_seen: set = set()
+    for _card in menu_cards:
+        for _c in (_card.get("allergens") or []):
+            _all_codes_seen.add(_c)
+    _lang = "en"
+    if hasattr(request, "LANGUAGE_CODE") and request.LANGUAGE_CODE:
+        _lc = str(request.LANGUAGE_CODE).lower()[:2]
+        if _lc in ("de", "en", "tr", "ar"):
+            _lang = _lc
+    allergen_legend = _allergen_details(sorted(_all_codes_seen), lang=_lang)
+
     return {
         "restaurant": restaurant,
         "restaurant_hours": restaurant_hours,
@@ -613,6 +627,8 @@ def build_restaurant_menu_context(request, restaurant, restaurant_id: int) -> di
         "embed_latitude": lat_s,
         "embed_longitude": lng_s,
         "google_maps_api_key": gmaps_key,
+        "allergen_legend": allergen_legend,
+        "menu_lang": _lang,
     }
 
 

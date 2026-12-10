@@ -1797,14 +1797,26 @@ class MenuItemCreateFromAppView(APIView):
             logger.info(f"Creating menu item. Normalized data: {data}")
             logger.info(f"Price value in data: {data.get('price')}, type: {type(data.get('price'))}")
             
+            # allergens: preserve getlist (repeated fields) in the dict handed to the serializer
+            if hasattr(request.data, 'getlist'):
+                allergen_list = request.data.getlist('allergens')
+                if len(allergen_list) > 1:
+                    import json as _j
+                    data['allergens'] = _j.dumps(allergen_list)
+                elif len(allergen_list) == 1:
+                    data['allergens'] = allergen_list[0]
+                # else: not sent, leave absent
+
             serializer = MenuItemCreateSerializer(data=data, context={'request': request})
             if serializer.is_valid():
                 try:
                     menu_item = serializer.save(restaurant=restaurant)
                     response_serializer = MenuItemSerializer(menu_item, context={'request': request})
-                    
-                    # برگرداندن مستقیم داده‌های menu_item بدون wrapper
-                    return Response(response_serializer.data, status=status.HTTP_201_CREATED)
+                    return Response({
+                        "success": True,
+                        "message": "Menu item created successfully.",
+                        "menu_item": response_serializer.data,
+                    }, status=status.HTTP_201_CREATED)
                 except Exception as save_error:
                     import traceback
                     logger.error(f"Error saving menu item: {str(save_error)}")
@@ -2023,6 +2035,9 @@ class MenuItemDetailView(APIView):
             # کلیدهای مربوط به عکس را از serializer عمومی حذف کن
             if key in ("images", "images[]", "image", "image_uuids", "image_uuids[]", "clear_images", "clearImages", "replace_images", "replaceImages", "existing_images", "existingImages"):
                 continue
+            # allergens is handled separately below (supports repeated fields)
+            if key == "allergens":
+                continue
             if isinstance(value, list) and len(value) > 0:
                 data[key] = value[0]
             elif isinstance(value, list) and len(value) == 0:
@@ -2133,6 +2148,30 @@ class MenuItemDetailView(APIView):
                 except (ValueError, TypeError):
                     category_id = None
 
+        # پردازش allergens — PATCH بدون فیلد = نگه داشتن، با allergens=[] = پاک کردن
+        allergen_update = None  # None means "not sent, keep existing"
+        if "allergens" in request.data:
+            # collect from repeated fields or single value
+            if hasattr(request.data, "getlist"):
+                allergens_raw = request.data.getlist("allergens")
+                if len(allergens_raw) == 1:
+                    allergens_raw = allergens_raw[0]
+            else:
+                allergens_raw = request.data.get("allergens")
+            from .serializers import parse_and_validate_allergens
+            try:
+                allergen_update = parse_and_validate_allergens(allergens_raw)
+                if allergen_update is None:
+                    allergen_update = []
+            except Exception as allergen_exc:
+                return Response(
+                    {
+                        "message": f"Invalid allergen code. Allowed: A\u2013N.",
+                        "errors": allergen_exc.detail if hasattr(allergen_exc, "detail") else {"allergens": [str(allergen_exc)]},
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
         with transaction.atomic():
             serializer = MenuItemSerializer(menu_item, data=data, partial=True, context={"request": request})
             if not serializer.is_valid():
@@ -2176,6 +2215,11 @@ class MenuItemDetailView(APIView):
                     menu_item.description = str(details_value) if details_value else ""
                     update_fields.append("description")
             
+            # Allergens update (from allergen_update parsed before the transaction)
+            if allergen_update is not None:
+                update_fields.append("allergens")
+                menu_item.allergens = allergen_update
+
             if update_fields:
                 menu_item.save(update_fields=update_fields)
             

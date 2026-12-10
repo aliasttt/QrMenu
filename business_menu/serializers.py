@@ -1,6 +1,72 @@
 from rest_framework import serializers
 from django.utils import timezone
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+import json as _json
+
+# ---------------------------------------------------------------------------
+# Allergen helpers (EU Annex II, A–N)
+# ---------------------------------------------------------------------------
+_VALID_ALLERGEN_CODES = set("ABCDEFGHIJKLMN")
+
+
+def parse_and_validate_allergens(raw):
+    """
+    Parse *raw* allergens value from a multipart/form-data or JSON request.
+
+    Accepts (in order of precedence):
+    1. JSON array string: '["A","C","G"]' or '[]'
+    2. Repeated-field list: ["A", "C"]  (request.data.getlist result)
+    3. Comma-separated string: "A,C,G"
+    4. Already a list/tuple (from JSON body)
+
+    Returns a deduplicated, upper-cased, A–N sorted list.
+    Raises serializers.ValidationError for any code outside A–N.
+    Returns None when *raw* is sentinel-absent (do not set the field).
+    """
+    if raw is None:
+        return None  # field absent → caller keeps existing value
+
+    # list/tuple from JSON body or getlist
+    if isinstance(raw, (list, tuple)):
+        codes = [str(c).strip().upper() for c in raw]
+    elif isinstance(raw, str):
+        raw = raw.strip()
+        if raw.startswith("["):
+            try:
+                parsed = _json.loads(raw)
+                if isinstance(parsed, list):
+                    codes = [str(c).strip().upper() for c in parsed]
+                else:
+                    codes = [raw.upper()]
+            except Exception:
+                codes = [raw.upper()]
+        elif "," in raw:
+            codes = [c.strip().upper() for c in raw.split(",") if c.strip()]
+        elif raw == "":
+            codes = []
+        else:
+            codes = [raw.upper()]
+    else:
+        codes = [str(raw).strip().upper()]
+
+    # Remove blanks
+    codes = [c for c in codes if c]
+
+    # Validate
+    invalid = [c for c in codes if c not in _VALID_ALLERGEN_CODES]
+    if invalid:
+        bad = invalid[0]
+        raise serializers.ValidationError(
+            {
+                "allergens": [
+                    f'"{bad}" is not a valid allergen code. Allowed: A\u2013N.'
+                ]
+            }
+        )
+
+    # Deduplicate, sort A–N
+    return sorted(set(codes), key=lambda c: ord(c))
+
 from .models import (
     BusinessAdmin,
     Restaurant,
@@ -532,14 +598,15 @@ class MenuItemSerializer(serializers.ModelSerializer):
         model = MenuItem
         fields = (
             'id', 'restaurant', 'category', 'name', 'price', 'price_value',
-            'present', 'stock', 'details', 'images', 'order', 'serial'
+            'present', 'stock', 'details', 'images', 'order', 'serial', 'allergens'
         )
         read_only_fields = ('id', 'restaurant', 'category', 'images', 'price')
         extra_kwargs = {
             'name': {'required': False},
             'stock': {'required': False},
             'order': {'required': False},
-            'serial': {'required': False, 'allow_blank': True}
+            'serial': {'required': False, 'allow_blank': True},
+            'allergens': {'required': False},
         }
     
     def get_category(self, obj):
@@ -699,11 +766,19 @@ class MenuItemCreateSerializer(serializers.ModelSerializer):
         help_text="قیمت (پشتیبانی از نقطه و ویرگول به عنوان جداکننده اعشار)"
     )
     
+    allergens = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        write_only=True,
+        help_text="JSON-encoded allergen list e.g. '[\"A\",\"C\"]' or comma-separated 'A,C'"
+    )
+
     class Meta:
         model = MenuItem
         fields = (
-            'restaurant', 'name', 'description', 'price', 'stock', 
-            'is_available', 'order', 'serial', 'images', 'image_uuids', 'present', 'details', 'category'
+            'restaurant', 'name', 'description', 'price', 'stock',
+            'is_available', 'order', 'serial', 'images', 'image_uuids', 'present', 'details', 'category',
+            'allergens',
         )
     
     def to_internal_value(self, data):
@@ -711,7 +786,20 @@ class MenuItemCreateSerializer(serializers.ModelSerializer):
         import logging
         logger = logging.getLogger(__name__)
         logger.info(f"MenuItemCreateSerializer.to_internal_value called with data: {data}")
-        
+
+        # allergens: getlist support (repeated fields in multipart)
+        if hasattr(data, 'getlist'):
+            allergen_list = data.getlist('allergens')
+            if len(allergen_list) > 1:
+                # repeated fields → join as JSON string so CharField accepts it
+                import json as _j
+                data = data.copy()
+                data['allergens'] = _j.dumps(allergen_list)
+
+        if isinstance(data.get('allergens'), (list, tuple)):
+            data = data.copy()
+            data['allergens'] = _json.dumps(data['allergens'])
+
         # قیمت توسط CommaDecimalField خودش normalize می‌شود، نیازی به normalize کردن اینجا نیست
         # فقط log می‌کنیم برای debugging
         if 'price' in data:
@@ -719,7 +807,7 @@ class MenuItemCreateSerializer(serializers.ModelSerializer):
             logger.info(f"Price found in data: {price_value}, type: {type(price_value)}")
         else:
             logger.warning("Price not found in data keys: %s", list(data.keys()) if hasattr(data, 'keys') else data)
-        
+
         result = super().to_internal_value(data)
         logger.info(f"MenuItemCreateSerializer.to_internal_value returning: {result}")
         return result
@@ -751,20 +839,30 @@ class MenuItemCreateSerializer(serializers.ModelSerializer):
         # تبدیل present به is_available
         if 'present' in attrs:
             attrs['is_available'] = self.validate_present(attrs.pop('present'))
-        
+
         # تبدیل details به description
         if 'details' in attrs:
             attrs['description'] = attrs.pop('details')
-        
+
         # قیمت توسط CommaDecimalField خودش normalize می‌شود، نیازی به تغییر نیست
-        
+
         # category به صورت ID ذخیره می‌شود
-        # اگر category_id داده شده، آن را به category تبدیل کن
         if 'category' in attrs:
             category_id = attrs.pop('category')
             if category_id:
                 attrs['category_id'] = category_id
-        
+
+        # Allergens: POST without field → store []
+        raw_allergens = attrs.pop('allergens', None)
+        initial_data = getattr(self, 'initial_data', {})
+        if 'allergens' in initial_data:
+            # Field was explicitly sent; raw_allergens holds the string value
+            parsed = parse_and_validate_allergens(raw_allergens if raw_allergens is not None else initial_data.get('allergens'))
+            attrs['allergens'] = parsed if parsed is not None else []
+        else:
+            # POST without allergens → default []
+            attrs['allergens'] = []
+
         logger.info(f"MenuItemCreateSerializer.validate returning attrs: {attrs}")
         return attrs
     
