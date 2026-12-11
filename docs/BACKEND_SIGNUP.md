@@ -30,9 +30,10 @@ name/captcha keep their existing two-step flow. A native request is never
 redirected to it. No registration email is automatically sent by native signup.
 
 Email is trimmed and lowercased server-side. Phone is validated and normalized
-with the existing phonenumbers E.164 helper; no country is guessed. Password is
-8–128 characters and checked by Django's configured password validators; its
-whitespace is preserved. Both consent flags must be accepted.
+with the existing phonenumbers E.164 helper; no country is guessed. Password
+only needs to be non-empty; sign-up does not run Django password validators or
+enforce a length limit. Whitespace is preserved and the password is hashed.
+Both consent flags must be accepted.
 
 HTTP 200, `Cache-Control: no-store` (illustrative IDs/timestamps/JWT placeholders):
 
@@ -86,9 +87,8 @@ HTTP 400:
 ```
 
 Codes: `email_taken`, `email_invalid`, `phone_taken`, `phone_invalid`,
-`password_weak`, `terms_required`, `b2b_required`, `request_invalid` (invalid or
-missing platform/language). Prefer `errors[field]`; password validator reasons are
-returned there and in `message`. Messages respect Accept-Language independently
+`password_required`, `terms_required`, `b2b_required`, `request_invalid` (invalid or
+missing platform/language). Prefer `errors[field]`; an empty or missing password returns `errors.password`. Messages respect Accept-Language independently
 of website language routing/cookies. Backend error HTML must never be displayed.
 
 Attempts, including invalid submissions, count against database-backed fixed

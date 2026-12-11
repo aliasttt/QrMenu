@@ -65,8 +65,7 @@ class NativeSignupTests(TestCase):
 
     def test_validation_errors_are_coded_and_never_create_accounts(self):
         cases = [('email', 'bad', 'email_invalid'), ('phone', '0305550043', 'phone_invalid'),
-                 ('password', 'short', 'password_weak'), ('accept_terms', False, 'terms_required'),
-                 ('b2b_confirmation', False, 'b2b_required'), ('platform', 'web', 'request_invalid'),
+                 ('accept_terms', False, 'terms_required'), ('b2b_confirmation', False, 'b2b_required'), ('platform', 'web', 'request_invalid'),
                  ('language', 'fa', 'request_invalid')]
         for field, value, code in cases:
             with self.subTest(field=field):
@@ -77,11 +76,23 @@ class NativeSignupTests(TestCase):
                 self.assertIn(field, response.data['errors'])
                 self.assertFalse(BusinessAdmin.objects.exists())
 
-    def test_password_validator_reason_and_localized_errors(self):
+    def test_short_password_signs_up_and_empty_password_is_rejected(self):
         with override_settings(AUTH_PASSWORD_VALIDATORS=[{'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'}]):
-            response = self.signup(password='password')
-        self.assertEqual(response.data['code'], 'password_weak')
-        self.assertIn('common', response.data['message'])
+            response = self.signup(password='1234')
+        self.assertEqual(response.status_code, 200, response.data)
+        admin = BusinessAdmin.objects.get()
+        self.assertTrue(admin.auth_user.check_password('1234'))
+        self.assertNotIn('password_weak', response.data)
+        self.client.credentials()
+        AppSignupRateLimit.objects.all().delete()
+        response = self.signup(password='')
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('password', response.data['errors'])
+        self.assertNotIn('password_weak', response.data.get('code', ''))
+        AppSignupRateLimit.objects.all().delete()
+        response = self.client.post(self.signup_url, {k: v for k, v in self.payload.items() if k != 'password'}, format='json')
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('password', response.data['errors'])
         self.client.cookies['django_language'] = 'en'
         for language in ('de', 'ar', 'tr'):
             AppSignupRateLimit.objects.all().delete()

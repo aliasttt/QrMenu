@@ -5,8 +5,6 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth.hashers import check_password, make_password
-from django.contrib.auth.models import User
-from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.mail import get_connection
 from django.db import IntegrityError, transaction
@@ -27,7 +25,7 @@ MESSAGES = {
     "email_invalid": "Enter a valid email address.",
     "phone_taken": "An account with this phone number already exists.",
     "phone_invalid": "Enter a valid international phone number with its country code.",
-    "password_weak": "Use a password with at least 8 characters.",
+    "password_required": "Password must not be empty.",
     "terms_required": "You must accept the terms and conditions.",
     "b2b_required": "You must confirm that you are acting as a business customer (B2B).",
     "request_invalid": "Check the platform and language and try again.",
@@ -69,7 +67,7 @@ def failure(code, field=None, status=400, retry_after=None):
 class AppSignupSerializer(serializers.Serializer):
     email = serializers.EmailField(max_length=254)
     phone = serializers.CharField(max_length=64)
-    password = serializers.CharField(min_length=8, max_length=128, trim_whitespace=False, write_only=True)
+    password = serializers.CharField(allow_blank=True, trim_whitespace=False, write_only=True)
     accept_terms = serializers.BooleanField()
     b2b_confirmation = serializers.BooleanField()
     platform = serializers.ChoiceField(choices=("ios", "android"))
@@ -105,14 +103,13 @@ def signup(request):
         serializer = AppSignupSerializer(data=request.data)
         if not serializer.is_valid():
             field = next(iter(serializer.errors))
-            code = {"email": "email_invalid", "phone": "phone_invalid", "password": "password_weak",
+            code = {"email": "email_invalid", "phone": "phone_invalid",
                     "accept_terms": "terms_required", "b2b_confirmation": "b2b_required"}.get(field, "request_invalid")
             response = failure(code, field)
-            if field == "password":
-                response.data["errors"][field] = serializer.errors[field]
-                response.data["message"] = " ".join(str(error) for error in serializer.errors[field])
             return response
         data = serializer.validated_data
+        if not data["password"]:
+            return failure("password_required", "password")
         for field, normalizer in (("email", normalize_business_email), ("phone", normalize_business_phone)):
             try:
                 data[field] = normalizer(data[field])
@@ -124,13 +121,6 @@ def signup(request):
         for field in ("email", "phone"):
             if BusinessAdmin.objects.filter(**{field: data[field]}).exists():
                 return failure(field + "_taken", field)
-        try:
-            validate_password(data["password"], User(email=data["email"], username=data["email"].split("@")[0]))
-        except ValidationError as exc:
-            response = failure("password_weak", "password")
-            response.data["message"] = " ".join(exc.messages)
-            response.data["errors"]["password"] = exc.messages
-            return response
         from .views import LoginView, _create_account_from_signup_data
         data["source"] = "app"
         try:
